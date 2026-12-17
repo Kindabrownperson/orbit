@@ -1,0 +1,11 @@
+.DS_Store
+*.app/
+*.sqlite3*
+*.log
+*.hi
+*.o
+.env*
+__pycache__/
+.venv/
+Checks/
+Mover_Results/
