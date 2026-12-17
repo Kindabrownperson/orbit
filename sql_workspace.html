@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market SQL workspace</title>
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#161b22;--line:#313943;--muted:#adb6c3;--blue:#9ac6ff;--ink:#eff3fa;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{display:flex;align-items:center;gap:14px;padding:17px clamp(16px,4vw,65px);border-bottom:1px solid var(--line)}header strong{font-size:19px}header code{margin-left:auto;color:var(--muted)}.mark{font:700 18px var(--mono);color:#12171d;background:var(--blue);padding:4px 7px;border-radius:5px}main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(18px,4vw,60px);max-width:1520px;margin:auto;padding:30px clamp(16px,4vw,65px)}aside h2,h3{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}aside button{width:100%;margin:2px 0;text-align:left;background:transparent;color:var(--muted);border:1px solid transparent}button,select,input{font:inherit;border-radius:5px;padding:8px 12px}button{cursor:pointer}button:hover,aside button[aria-pressed=true]{background:#21344c;color:#cee4ff;border-color:#385578}button:focus-visible,select:focus-visible{outline:2px solid var(--blue)}h1{font-size:clamp(27px,4vw,42px);letter-spacing:-.04em;margin:0 0 4px}p{color:var(--muted);margin:0 0 18px}.controls{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin:16px 0}label{display:grid;gap:4px;color:var(--muted);font-size:13px}select{background:var(--panel);border:1px solid var(--line);color:var(--ink);max-width:100%}.run{background:#a1caff;color:#101820;border:1px solid #a1caff;font-weight:650}.inspector{border:1px solid var(--line);border-radius:7px;background:#121921;padding:14px 18px}.inspector summary{cursor:pointer;color:var(--blue);font:14px var(--mono)}pre{font:13px/1.55 var(--mono);color:#c8dcf4;white-space:pre-wrap;overflow-wrap:anywhere}#bindings{color:#b5bec9;font:12px var(--mono)}.resultTitle{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}.resultTitle h2{margin:0;font-size:20px}#status{color:var(--muted);font:12px var(--mono)}.grid{max-height:54vh;overflow:auto;border:1px solid var(--line);border-radius:6px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}th,td{padding:8px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #28303a}th{position:sticky;top:0;background:#222933;color:#c3cbd7;font-size:12px}td.num{text-align:right;font-family:var(--mono)}td.up{color:#82d2bc}td.down{color:#f09b9c}tr:hover td{background:#1b222c}details.charts{margin:25px 0;color:var(--blue)}.charts summary{cursor:pointer}.charts svg{display:block;width:100%;max-width:870px;height:auto;margin:14px auto;background:white}.notes{color:var(--muted);font-size:13px;margin-top:10px}
+@media(max-width:760px){main{display:block;padding-top:14px}aside{margin-bottom:18px}#nav{display:flex;overflow:auto;gap:6px;padding-bottom:5px}aside button{width:auto;white-space:nowrap;border-color:var(--line)}header code{font-size:11px}th,td{padding:7px 9px}}
+</style>
+<header><span class="mark" aria-hidden="true">›_</span><strong>Market workspace</strong><code>futures.sqlite3</code></header>
+<main><aside><h2>SQL functions</h2><nav id="nav" aria-label="SQL functions"></nav></aside><article>
+<h1 id="title">Daily rankings</h1><p id="desc">Opening the project database…</p>
+<form id="form" class="controls"><span id="fields" style="display:contents"></span><button class="run" id="run" disabled>Run query</button></form>
+<details class="inspector" open><summary id="fn">SQL command</summary><pre id="sql"></pre><div id="bindings"></div></details>
+<div class="resultTitle"><h2>Results</h2><span id="status" role="status">Loading SQLite…</span></div>
+<div class="grid"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<details class="charts"><summary>Forecast and stock-return charts at launch</summary>{{CHARTS}}</details>
+</article></main>
+<script type="text/plain" id="license">{{SQLJS_LICENSE}}</script>
+<script>{{SQLJS}}</script>
+<script id="app">
+const asOf = {{AS_OF}};
+const operations = [
+ {name:"Daily rankings", fn:"scan_returns", desc:"Rank stocks by close-to-close percentage change for the latest trading session on or before the selected date.", fields:["day"], sql:{{SCAN_SQL}}},
+ {name:"Stock history",fn:"stock_history",desc:"Inspect one company’s closes and daily changes across the selected dates.",fields:["symbol","from","to"],sql:`SELECT trade_date, symbol, company_name, close, previous_close, change_pct
+FROM stock_daily_index
+WHERE symbol = :symbol AND trade_date BETWEEN :from AND :to
+ORDER BY trade_date DESC;`},
+ {name:"Period returns",fn:"period_returns",desc:"Compare each stock’s first and last available close within the selected period.",fields:["from","to"],sql:`WITH bounds AS (
+  SELECT symbol, MIN(trade_date) AS first_day, MAX(trade_date) AS last_day, COUNT(*) AS sessions
+  FROM stock_daily WHERE trade_date BETWEEN :from AND :to GROUP BY symbol
+)
+SELECT b.symbol, c.company_name, first_day, last_day, sessions,
+       a.close AS first_close, z.close AS last_close,
+       100.0 * (z.close - a.close) / NULLIF(a.close, 0) AS return_pct
+FROM bounds b JOIN stock_daily a ON a.symbol=b.symbol AND a.trade_date=first_day
+JOIN stock_daily z ON z.symbol=b.symbol AND z.trade_date=last_day
+LEFT JOIN stock_companies c ON c.symbol=b.symbol
+ORDER BY return_pct DESC, b.symbol;`},
+ {name:"Data quality",fn:"quality_findings",desc:"Inspect the ten Haskell checks run when this workspace was built. A review row identifies the affected ticker and session.",fields:[],sql:`SELECT function_name, check_name, status, symbol, trade_date, finding
+FROM quality_checks
+ORDER BY CASE status WHEN 'Pass' THEN 1 ELSE 0 END, check_name, symbol, trade_date;`},
+ {name:"Futures closes",fn:"futures_closes",desc:"Read the stored contract’s closing prices through a selected date.",fields:["contract","day"],sql:`SELECT contract, trade_date, close
+FROM nq_daily
+WHERE contract = :contract AND trade_date <= :day
+ORDER BY trade_date DESC;`},
+ {name:"Forecast history",fn:"forecast_history",desc:"Compare saved forecasts with their historical model and baseline errors.",fields:[],sql:`SELECT run_id, source, saved_utc, next_settlement, test_sessions, model_mae, baseline_mae
+FROM runs ORDER BY run_id DESC;`},
+ {name:"Forecast errors",fn:"forecast_errors",desc:"Inspect predicted and actual settlements for a saved run. The next session has no actual settlement yet.",fields:["run_id"],sql:`SELECT session, predicted, actual, absolute_error
+FROM forecast_results WHERE run_id = :run_id ORDER BY session;`},
+ {name:"Simulation history",fn:"simulation_history",desc:"Inspect the stored fits and settings for stock-return simulations.",fields:[],sql:`SELECT run_id, previous_date, trade_date, stock_count, mean_pct, stddev_pct, draw_count, seed, engine
+FROM stock_bell_runs ORDER BY run_id DESC;`}
+];
+const $ = id => document.getElementById(id);
+const bytes = encoded => Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
+let database, selected, choices={};
+const labels = {day:"Through date",symbol:"Company",from:"Start date",to:"End date",contract:"Contract",run_id:"Forecast run"};
+const selectedValues = {};
+const pctCols = new Set(["pct","change_pct","return_pct","mean_pct"]);
+function execute() {
+ const t=performance.now(), params={};
+ for(const key of selected.fields) params[":"+key]=$("field_"+key).value;
+ $("bindings").textContent=Object.entries(params).map(([k,v])=>k+" = "+v).join("   ·   ");
+ $("head").replaceChildren(); $("body").replaceChildren();
+ let statement;
+ try {
+  if(selected.fields.some(k=>!params[":"+k])) throw Error("No data available for the selected input.");
+  if(params[":from"]>params[":to"]) throw Error("Start date must be on or before end date.");
+  statement=database.prepare(selected.sql); statement.bind(params);
+  const columns=statement.getColumnNames(), heading=$("head").insertRow();
+  for(const c of columns){const th=document.createElement("th");th.textContent=c==="pct"?"Daily change %":c.replaceAll("_"," ");heading.append(th);}
+  const fragment=document.createDocumentFragment();let count=0;
+  while(statement.step()){
+   const row=document.createElement("tr");
+   statement.get().forEach((v,i)=>{
+    const cell=row.insertCell(),pct=pctCols.has(columns[i]);
+    if(typeof v==="number"){
+     cell.className="num"+(pct?(v>=0?" up":" down"):"");
+     cell.textContent=pct?(v>0?"+":"")+v.toFixed(2)+"%":Number.isInteger(v)?String(v):v.toLocaleString("en-GB",{maximumFractionDigits:4});
+    }else cell.textContent=v===null?"—":v;
+   });
+   fragment.append(row);count++;
+  }
+  $("body").append(fragment);
+  $("status").textContent=count+" rows · "+Math.round(performance.now()-t)+" ms";
+ }catch(error){$("status").textContent=error.message;}
+ finally{if(statement)statement.free();}
+}
+function selectFunction(op){
+ selected=op;$("title").textContent=op.name;$("desc").textContent=op.desc;
+ $("fn").textContent=op.fn+"()  →  SQL";$("sql").textContent=op.sql;$("fields").replaceChildren();
+ for(const btn of $("nav").children)btn.setAttribute("aria-pressed",btn.textContent===op.name);
+ for(const key of op.fields){
+  const label=document.createElement("label"), input=document.createElement("select");
+  label.textContent=labels[key];input.id="field_"+key;
+  for(const [v,text] of choices[key])input.add(new Option(text??v,v));
+  if(selectedValues[key]!==undefined)input.value=selectedValues[key];
+  input.onchange=()=>{selectedValues[key]=input.value;execute();};
+  label.append(input);$("fields").append(label);
+ }
+ execute();
+}
+$("form").onsubmit=e=>{e.preventDefault();execute();};
+async function start(){
+ const engine=await initSqlJs({wasmBinary:bytes("{{WASM}}")});
+ database=new engine.Database(bytes("{{DATABASE}}"));
+ database.run("PRAGMA query_only=ON");
+ const values=q=>database.exec(q)[0]?.values??[];
+ const dates=values("SELECT DISTINCT trade_date FROM stock_daily_index WHERE change_pct IS NOT NULL ORDER BY trade_date");
+ choices={from:dates,to:dates.slice().reverse(),day:dates.slice().reverse(),
+  symbol:values("SELECT DISTINCT s.symbol, s.symbol || ' · ' || coalesce(c.company_name,s.symbol) FROM stock_daily s LEFT JOIN stock_companies c USING(symbol) ORDER BY s.symbol"),
+  run_id:values("SELECT run_id, run_id || ' · ' || source FROM runs ORDER BY run_id DESC"),
+  contract:values("SELECT DISTINCT contract FROM nq_daily ORDER BY contract")};
+ const latest=choices.day.find(([day])=>day<=asOf);
+ if(latest)selectedValues.to=selectedValues.day=latest[0];
+ for(const op of operations){
+  const b=document.createElement("button");b.textContent=op.name;b.onclick=()=>selectFunction(op);$("nav").append(b);
+ }
+ $("run").disabled=false;selectFunction(operations[0]);
+}
+start().catch(e=>{$("status").textContent="Database could not open: "+e.message;$("desc").textContent="Download this HTML file and open it in Safari or Chrome.";});
+</script></html>

@@ -1,0 +1,41 @@
+city,exchange,sector,symbol,company,currency
+New York,NYSE,Technology,DELL,Dell Technologies,USD
+New York,NYSE,Finance,JPM,JPMorgan Chase,USD
+New York,NYSE,Energy,XOM,Exxon Mobil,USD
+New York,NYSE,Healthcare,JNJ,Johnson & Johnson,USD
+New York,NYSE,Consumer,NKE,Nike,USD
+London,LSE,Finance,HSBA.L,HSBC Holdings,GBp
+London,LSE,Energy,SHEL.L,Shell,GBp
+London,LSE,Healthcare,AZN.L,AstraZeneca,GBp
+London,LSE,Consumer,ULVR.L,Unilever,GBp
+London,LSE,Industrials,RR.L,Rolls-Royce Holdings,GBp
+Hong Kong,HKEX,Technology,0700.HK,Tencent Holdings,HKD
+Hong Kong,HKEX,Finance,1299.HK,AIA Group,HKD
+Hong Kong,HKEX,Property,0016.HK,Sun Hung Kai Properties,HKD
+Hong Kong,HKEX,Transport,0293.HK,Cathay Pacific,HKD
+Hong Kong,HKEX,Energy,0883.HK,CNOOC,HKD
+Singapore,SGX,Finance,D05.SI,DBS Group,SGD
+Singapore,SGX,Transport,C6L.SI,Singapore Airlines,SGD
+Singapore,SGX,Property,C38U.SI,CapitaLand Integrated Commercial Trust,SGD
+Singapore,SGX,Industrials,S63.SI,ST Engineering,SGD
+Singapore,SGX,Healthcare,BSL.SI,Raffles Medical Group,SGD
+Tokyo,TSE,Technology,6758.T,Sony Group,JPY
+Tokyo,TSE,Consumer,7203.T,Toyota Motor,JPY
+Tokyo,TSE,Industrials,6501.T,Hitachi,JPY
+Tokyo,TSE,Property,8801.T,Mitsui Fudosan,JPY
+Tokyo,TSE,Transport,9101.T,Nippon Yusen,JPY
+Dubai,DFM,Property,EMAAR.AE,Emaar Properties,AED
+Dubai,DFM,Finance,EMIRATESNBD.AE,Emirates NBD,AED
+Dubai,DFM,Transport,SALIK.AE,Salik,AED
+Dubai,DFM,Energy,DEWA.AE,Dubai Electricity and Water Authority,AED
+Dubai,DFM,Consumer,SPINNEYS.AE,Spinneys 1961 Holding,AED
+Mumbai,NSE,Energy,RELIANCE.NS,Reliance Industries,INR
+Mumbai,NSE,Technology,TCS.NS,Tata Consultancy Services,INR
+Mumbai,NSE,Healthcare,SUNPHARMA.NS,Sun Pharmaceutical Industries,INR
+Mumbai,NSE,Industrials,LT.NS,Larsen & Toubro,INR
+Mumbai,NSE,Property,DLF.NS,DLF,INR
+Frankfurt,Xetra,Technology,SAP.DE,SAP,EUR
+Frankfurt,Xetra,Transport,DHL.DE,DHL Group,EUR
+Frankfurt,Xetra,Industrials,SIE.DE,Siemens,EUR
+Frankfurt,Xetra,Healthcare,FRE.DE,Fresenius,EUR
+Frankfurt,Xetra,Consumer,ADS.DE,Adidas,EUR
